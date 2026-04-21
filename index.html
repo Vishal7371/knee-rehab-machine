@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KneeMotion Pro — Manual Knee Rehabilitation Machine</title>
+    <meta name="description" content="Interactive 3D visualization of a manual knee rehabilitation (CPM) machine with real-time angle tracking and simulation controls.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loader">
+        <div class="loader-content">
+            <div class="loader-ring"></div>
+            <h2>KneeMotion Pro</h2>
+            <p>Loading 3D Environment...</p>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header id="main-header">
+        <div class="header-left">
+            <div class="logo">
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+                    <circle cx="16" cy="16" r="14" stroke="url(#grad1)" stroke-width="2.5"/>
+                    <path d="M16 6 L16 16 L24 22" stroke="url(#grad1)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="16" cy="16" r="3" fill="url(#grad1)"/>
+                    <defs>
+                        <linearGradient id="grad1" x1="0" y1="0" x2="32" y2="32">
+                            <stop offset="0%" stop-color="#00D4FF"/>
+                            <stop offset="100%" stop-color="#7B2FFF"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+                <span>KneeMotion <strong>Pro</strong></span>
+            </div>
+        </div>
+        <nav class="header-nav">
+            <button class="nav-btn active" data-section="simulator" id="nav-simulator">3D Simulator</button>
+            <button class="nav-btn" data-section="specs" id="nav-specs">Specifications</button>
+            <button class="nav-btn" data-section="rehab" id="nav-rehab">Rehab Protocol</button>
+        </nav>
+        <div class="header-right">
+            <div class="status-badge" id="status-badge">
+                <span class="pulse"></span>
+                <span>Interactive</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main>
+        <!-- Section: 3D Simulator -->
+        <section id="section-simulator" class="section active">
+            <div class="simulator-layout">
+                <!-- 3D Viewport -->
+                <div class="viewport-container">
+                    <div id="three-canvas-container"></div>
+                    <div class="viewport-overlay-top">
+                        <span class="badge">LIVE 3D MODEL</span>
+                        <span class="badge badge-secondary" id="fps-counter">60 FPS</span>
+                    </div>
+                    <div class="viewport-overlay-bottom">
+                        <span>🖱️ Drag to rotate • Scroll to zoom • Right-click to pan</span>
+                    </div>
+                </div>
+
+                <!-- Control Panel -->
+                <div class="control-panel">
+                    <!-- Angle Gauge -->
+                    <div class="panel-card gauge-card">
+                        <h3>Knee Flexion Angle</h3>
+                        <div class="gauge-container">
+                            <svg viewBox="0 0 200 120" class="gauge-svg" id="gauge-svg">
+                                <defs>
+                                    <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                        <stop offset="0%" stop-color="#00D4FF"/>
+                                        <stop offset="50%" stop-color="#7B2FFF"/>
+                                        <stop offset="100%" stop-color="#FF3366"/>
+                                    </linearGradient>
+                                </defs>
+                                <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="12" stroke-linecap="round"/>
+                                <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="url(#gaugeGrad)" stroke-width="12" stroke-linecap="round" id="gauge-arc" stroke-dasharray="251.2" stroke-dashoffset="251.2"/>
+                                <text x="100" y="85" text-anchor="middle" class="gauge-value" id="gauge-value">0°</text>
+                                <text x="100" y="105" text-anchor="middle" class="gauge-label">FLEXION</text>
+                                <text x="25" y="115" text-anchor="middle" class="gauge-tick">0°</text>
+                                <text x="175" y="115" text-anchor="middle" class="gauge-tick">125°</text>
+                            </svg>
+                        </div>
+                        <div class="angle-zone" id="angle-zone">
+                            <span class="zone-indicator zone-safe">Safe Zone</span>
+                        </div>
+                    </div>
+
+                    <!-- Controls -->
+                    <div class="panel-card">
+                        <h3>Machine Controls</h3>
+                        <div class="control-group">
+                            <label for="angle-slider">Target Angle</label>
+                            <div class="slider-row">
+                                <input type="range" id="angle-slider" min="0" max="125" value="0" step="1">
+                                <span class="slider-value" id="angle-display">0°</span>
+                            </div>
+                        </div>
+                        <div class="control-group">
+                            <label for="speed-slider">Crank Speed</label>
+                            <div class="slider-row">
+                                <input type="range" id="speed-slider" min="1" max="10" value="3" step="1">
+                                <span class="slider-value" id="speed-display">3x</span>
+                            </div>
+                        </div>
+                        <div class="control-buttons">
+                            <button class="btn btn-primary" id="btn-auto-cycle">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                                Auto Cycle
+                            </button>
+                            <button class="btn btn-secondary" id="btn-reset">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                                Reset
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tension Control -->
+                    <div class="panel-card">
+                        <h3>Resistance / Tension</h3>
+                        <div class="tension-levels">
+                            <button class="tension-btn active" data-level="1" id="tension-1">Light</button>
+                            <button class="tension-btn" data-level="2" id="tension-2">Medium</button>
+                            <button class="tension-btn" data-level="3" id="tension-3">Heavy</button>
+                        </div>
+                        <div class="tension-info">
+                            <div class="info-row">
+                                <span>Resistance Force</span>
+                                <span id="resistance-value">2.5 Nm</span>
+                            </div>
+                            <div class="info-row">
+                                <span>Gear Ratio</span>
+                                <span id="gear-ratio">3:1</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Session Stats -->
+                    <div class="panel-card stats-card">
+                        <h3>Session Statistics</h3>
+                        <div class="stats-grid">
+                            <div class="stat-item">
+                                <span class="stat-value" id="stat-reps">0</span>
+                                <span class="stat-label">Reps</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-value" id="stat-max-angle">0°</span>
+                                <span class="stat-label">Max Angle</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-value" id="stat-time">00:00</span>
+                                <span class="stat-label">Duration</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-value" id="stat-rom">0°</span>
+                                <span class="stat-label">ROM</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section: Specifications -->
+        <section id="section-specs" class="section">
+            <div class="specs-layout">
+                <div class="specs-hero">
+                    <h1>Technical Specifications</h1>
+                    <p>Manual Continuous Passive Motion (CPM) Knee Rehabilitation Machine</p>
+                </div>
+                <div class="specs-grid">
+                    <div class="spec-card">
+                        <div class="spec-icon">📐</div>
+                        <h4>Range of Motion</h4>
+                        <p class="spec-value">0° — 125°</p>
+                        <p class="spec-desc">Full flexion/extension range with adjustable limits and safety stops</p>
+                    </div>
+                    <div class="spec-card">
+                        <div class="spec-icon">⚙️</div>
+                        <h4>Gear Mechanism</h4>
+                        <p class="spec-value">3-Stage Planetary</p>
+                        <p class="spec-desc">Smooth, consistent motion with 3:1, 5:1, and 8:1 selectable ratios</p>
+                    </div>
+                    <div class="spec-card">
+                        <div class="spec-icon">🦿</div>
+                        <h4>Leg Support</h4>
+                        <p class="spec-value">Adjustable 38–58 cm</p>
+                        <p class="spec-desc">Telescoping thigh & shin cradles with memory foam padding</p>
+                    </div>
+                    <div class="spec-card">
+                        <div class="spec-icon">🔧</div>
+                        <h4>Drive System</h4>
+                        <p class="spec-value">Manual Crank</p>
+                        <p class="spec-desc">Ergonomic hand crank with tension control dial (1–10 Nm range)</p>
+                    </div>
+                    <div class="spec-card">
+                        <div class="spec-icon">⚖️</div>
+                        <h4>Weight Capacity</h4>
+                        <p class="spec-value">Up to 120 kg</p>
+                        <p class="spec-desc">Steel alloy frame with anti-corrosion coating for durability</p>
+                    </div>
+                    <div class="spec-card">
+                        <div class="spec-icon">📏</div>
+                        <h4>Dimensions</h4>
+                        <p class="spec-value">75 × 35 × 22 cm</p>
+                        <p class="spec-desc">Compact footprint, foldable frame for storage & portability</p>
+                    </div>
+                    <div class="spec-card">
+                        <div class="spec-icon">🛡️</div>
+                        <h4>Safety Features</h4>
+                        <p class="spec-value">Triple Protection</p>
+                        <p class="spec-desc">Angle limiter, emergency release, and anti-pinch guards</p>
+                    </div>
+                    <div class="spec-card">
+                        <div class="spec-icon">📊</div>
+                        <h4>Angle Indicator</h4>
+                        <p class="spec-value">Analog Goniometer</p>
+                        <p class="spec-desc">Built-in protractor dial with 1° resolution at the knee joint axis</p>
+                    </div>
+                </div>
+
+                <!-- Bill of Materials -->
+                <div class="bom-section">
+                    <h2>Bill of Materials</h2>
+                    <div class="bom-table-container">
+                        <table class="bom-table" id="bom-table">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Component</th>
+                                    <th>Material</th>
+                                    <th>Qty</th>
+                                    <th>Est. Cost</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>1</td><td>Base Frame Rails</td><td>SS 304 Steel</td><td>2</td><td>₹850</td></tr>
+                                <tr><td>2</td><td>Thigh Support Cradle</td><td>ABS + Memory Foam</td><td>1</td><td>₹420</td></tr>
+                                <tr><td>3</td><td>Shin Support Cradle</td><td>ABS + Memory Foam</td><td>1</td><td>₹380</td></tr>
+                                <tr><td>4</td><td>Foot Rest Platform</td><td>Nylon + Rubber</td><td>1</td><td>₹200</td></tr>
+                                <tr><td>5</td><td>Knee Hinge Joint</td><td>Bearing Steel</td><td>1</td><td>₹650</td></tr>
+                                <tr><td>6</td><td>Planetary Gear Set</td><td>Hardened Steel</td><td>1</td><td>₹1,200</td></tr>
+                                <tr><td>7</td><td>Hand Crank Assembly</td><td>Aluminum + Rubber</td><td>1</td><td>₹350</td></tr>
+                                <tr><td>8</td><td>Tension Control Dial</td><td>Brass + Steel</td><td>1</td><td>₹280</td></tr>
+                                <tr><td>9</td><td>Goniometer Dial</td><td>Acrylic</td><td>1</td><td>₹150</td></tr>
+                                <tr><td>10</td><td>Drive Linkage Rods</td><td>SS 304 Steel</td><td>2</td><td>₹300</td></tr>
+                                <tr><td>11</td><td>Velcro Straps</td><td>Nylon</td><td>3</td><td>₹90</td></tr>
+                                <tr><td>12</td><td>Rubber Feet (Anti-slip)</td><td>Silicone Rubber</td><td>4</td><td>₹60</td></tr>
+                                <tr class="total-row"><td colspan="4">Total Estimated Cost</td><td>₹4,930</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section: Rehab Protocol -->
+        <section id="section-rehab" class="section">
+            <div class="rehab-layout">
+                <div class="rehab-hero">
+                    <h1>Rehabilitation Protocol</h1>
+                    <p>Recommended post-operative knee recovery program using the KneeMotion Pro CPM machine</p>
+                </div>
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <div class="timeline-marker week-1"></div>
+                        <div class="timeline-content">
+                            <div class="timeline-badge">Week 1–2</div>
+                            <h3>Phase 1: Protection</h3>
+                            <ul>
+                                <li>Range: <strong>0° – 30°</strong></li>
+                                <li>Duration: 20 min × 3 sessions/day</li>
+                                <li>Resistance: <strong>Light (1–2 Nm)</strong></li>
+                                <li>Goal: Reduce swelling, gentle mobilization</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-marker week-2"></div>
+                        <div class="timeline-content">
+                            <div class="timeline-badge">Week 3–4</div>
+                            <h3>Phase 2: Early Motion</h3>
+                            <ul>
+                                <li>Range: <strong>0° – 60°</strong></li>
+                                <li>Duration: 30 min × 3 sessions/day</li>
+                                <li>Resistance: <strong>Light–Medium (2–4 Nm)</strong></li>
+                                <li>Goal: Increase ROM, light strengthening</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-marker week-3"></div>
+                        <div class="timeline-content">
+                            <div class="timeline-badge">Week 5–8</div>
+                            <h3>Phase 3: Active Recovery</h3>
+                            <ul>
+                                <li>Range: <strong>0° – 90°</strong></li>
+                                <li>Duration: 30 min × 2 sessions/day</li>
+                                <li>Resistance: <strong>Medium (4–6 Nm)</strong></li>
+                                <li>Goal: Restore functional ROM, build endurance</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-marker week-4"></div>
+                        <div class="timeline-content">
+                            <div class="timeline-badge">Week 9–12</div>
+                            <h3>Phase 4: Full Recovery</h3>
+                            <ul>
+                                <li>Range: <strong>0° – 125°</strong></li>
+                                <li>Duration: 20 min × 2 sessions/day</li>
+                                <li>Resistance: <strong>Medium–Heavy (5–8 Nm)</strong></li>
+                                <li>Goal: Full ROM, return to daily activities</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="precautions-card">
+                    <h3>⚠️ Precautions & Contraindications</h3>
+                    <div class="precautions-grid">
+                        <div class="precaution-item warning">
+                            <strong>Stop immediately</strong> if sharp pain, sudden swelling, or clicking sounds occur
+                        </div>
+                        <div class="precaution-item warning">
+                            <strong>Do not exceed</strong> the angle limit prescribed by your physiotherapist
+                        </div>
+                        <div class="precaution-item info">
+                            <strong>Always warm up</strong> with 5 minutes of gentle movements before increasing range
+                        </div>
+                        <div class="precaution-item info">
+                            <strong>Ice after session</strong> — Apply cold pack for 15 minutes post-exercise
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
